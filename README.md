@@ -48,16 +48,7 @@ Creates analytical tables for business reporting and insights, including:
 ```text
 Brazilian-E-Commerce-Public-Dataset/
 │
-├── raw_data/
-│   ├── olist_customers_dataset.csv
-│   ├── olist_geolocation_dataset.csv
-│   ├── olist_order_items_dataset.csv
-│   ├── olist_order_payments_dataset.csv
-│   ├── olist_order_reviews_dataset.csv
-│   ├── olist_orders_dataset.csv
-│   ├── olist_products_dataset.csv
-│   ├── olist_sellers_dataset.csv
-│   └── product_category_name_translation.csv
+├── raw_data/              # Downloaded CSV files (not tracked by Git)
 │
 ├── bronze_layer.py
 ├── silver_layer.sql
@@ -90,9 +81,15 @@ cd Brazilian-E-Commerce-Public-Dataset
 
 ### 2. Prepare the Source Data
 
-The Olist CSV source files are included in the repository inside the `raw_data/` directory.
+Download the Olist Brazilian E-Commerce dataset from Kaggle:
 
-No additional download is required. The Bronze ingestion script reads the CSV files directly from this directory.
+**Source:** [Olist Brazilian E-Commerce Dataset — Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+
+Extract the downloaded files and place all nine CSV files inside the project's `raw_data/` directory.
+
+The CSV files are not included in this repository to keep the repository lightweight.
+
+The `raw_data/` folder is created automatically by `config.py` if it does not already exist.
 
 ### 3. Install Dependencies
 
