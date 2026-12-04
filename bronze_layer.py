@@ -30,3 +30,5 @@ for data in x:
         if_exists='replace',
         
     )
+
+    print(f'File name: {file_name}, Rows:{len(y)}')

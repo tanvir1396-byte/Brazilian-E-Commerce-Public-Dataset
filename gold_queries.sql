@@ -4,7 +4,7 @@
 
 
 
-CREATE OR REPLACE TABLE `my-project-17182-514115.gold_dataset_Brazilian_ecommerce.monthly_revenue_order_volume_summary` AS
+CREATE OR REPLACE TABLE `gold_dataset_Brazilian_ecommerce.monthly_revenue_order_volume_summary` AS
 SELECT
 
 FORMAT_DATE('%Y-%m', DATE(o.order_purchase_timestamp))as order_month ,
@@ -13,13 +13,13 @@ ROUND(SUM(p.payment_value),2)as total_value,
 COUNT(DISTINCT(c.customer_unique_id)) as unique_customer
 
 
-FROM `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_order_payments_dataset` as p
+FROM `silver_dataset_Brazilian_ecommerce.clean_order_payments_dataset` as p
 JOIN
-`my-project-17182-514115.silver_dataset_Brazilian_ecommerce.cleaned_orders_dataset` as o
+`silver_dataset_Brazilian_ecommerce.cleaned_orders_dataset` as o
 ON p.order_id=o.order_id
 
 
-JOIN `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.cleaned_customer_dataset` as c
+JOIN `silver_dataset_Brazilian_ecommerce.cleaned_customer_dataset` as c
 ON o.customer_id=c.customer_id
 
 WHERE o.order_status='delivered'
@@ -37,7 +37,7 @@ Logic:
 */
 
 CREATE OR REPLACE TABLE
-`my-project-17182-514115.gold_dataset_Brazilian_ecommerce.top_selling_product_categories` AS
+`gold_dataset_Brazilian_ecommerce.top_selling_product_categories` AS
 
 WITH order_category_revenue AS (
 SELECT
@@ -45,12 +45,12 @@ i.order_id,
 c.product_category_name_english,
 SUM(i.price + i.freight_value) AS total_revenue
 
-FROM `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_order_items_dataset` AS i
+FROM `silver_dataset_Brazilian_ecommerce.clean_order_items_dataset` AS i
 
-LEFT JOIN `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_products_dataset` AS p
+LEFT JOIN `silver_dataset_Brazilian_ecommerce.clean_products_dataset` AS p
 ON i.product_id = p.product_id
 
-LEFT JOIN `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_product_category_name_translation` AS c
+LEFT JOIN `silver_dataset_Brazilian_ecommerce.clean_product_category_name_translation` AS c
 ON p.product_category_name = c.product_category_name
 
 GROUP BY
@@ -63,7 +63,7 @@ SELECT
 order_id,
 AVG(review_score) AS avg_review_score
 
-FROM `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_order_reviews_dataset`
+FROM `silver_dataset_Brazilian_ecommerce.clean_order_reviews_dataset`
 
 GROUP BY order_id
 )
@@ -91,7 +91,7 @@ product_category_name_english;
 -- Purpose: Analyzes total orders and calculates the average 
 -- delivery time (in days) from purchase to customer delivery per state.
 
-CREATE OR REPLACE TABLE `my-project-17182-514115.gold_dataset_Brazilian_ecommerce.state_wise_performance_delivery_metrics` AS
+CREATE OR REPLACE TABLE `gold_dataset_Brazilian_ecommerce.state_wise_performance_delivery_metrics` AS
 
 SELECT
 
@@ -99,19 +99,44 @@ c.customer_state,
 
 COUNT(o.order_id) as total_order,
 
-ROUND(AVG(TIMESTAMP_DIFF(o.order_delivered_customer_date,o.order_purchase_timestamp ,DAY)),2) as avg_delivery_days
+ROUND(AVG(TIMESTAMP_DIFF(o.order_delivered_customer_date,o.order_purchase_timestamp ,DAY)),2) as avg_delivery_days,
+COUNTIF(
+    o.order_estimated_delivery_date IS NOT NULL
+   AND  o.order_delivered_customer_date<=o.order_estimated_delivery_date
+)AS on_time_orders,
+
+COUNTIF(
+    o.order_estimated_delivery_date IS NOT NULL
+   AND  o.order_delivered_customer_date>o.order_estimated_delivery_date
+)AS late_orders,
+ROUND(
+    SAFE_DIVIDE(
+        COUNTIF(
+    o.order_estimated_delivery_date IS NOT NULL
+   AND o.order_delivered_customer_date<=o.order_estimated_delivery_date
+),
+COUNTIF(
+    o.order_estimated_delivery_date IS NOT NULL
+   AND o.order_delivered_customer_date<=o.order_estimated_delivery_date
+)
++COUNTIF(
+    o.order_estimated_delivery_date IS NOT NULL
+   AND o.order_delivered_customer_date>o.order_estimated_delivery_date
+)
+    )*100
+    ,2
+)
+
+AS on_time_delivery_percentage
 
 
+FROM `silver_dataset_Brazilian_ecommerce.cleaned_customer_dataset` as c
 
-FROM `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.cleaned_customer_dataset` as c
-
-JOIN `my-project-17182-514115.silver_dataset_Brazilian_ecommerce.cleaned_orders_dataset` as o
+JOIN `silver_dataset_Brazilian_ecommerce.cleaned_orders_dataset` as o
 
 ON c.customer_id=o.customer_id
 
 WHERE o.order_delivered_customer_date IS NOT NULL
-
-
 
 GROUP BY c.customer_state;
 
@@ -129,7 +154,7 @@ Logic:
 */
 
 CREATE OR REPLACE TABLE
-`my-project-17182-514115.gold_dataset_Brazilian_ecommerce.seller_geolocation_analysis` AS
+`gold_dataset_Brazilian_ecommerce.seller_geolocation_analysis` AS
 
 SELECT
     s.seller_id,
@@ -140,10 +165,10 @@ SELECT
     g.avg_geolocation_lng
 
 FROM
-`my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_sellers_dataset` AS s
+`silver_dataset_Brazilian_ecommerce.clean_sellers_dataset` AS s
 
 LEFT JOIN
-`my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_geolocation_dataset` AS g
+`silver_dataset_Brazilian_ecommerce.clean_geolocation_dataset` AS g
 
 ON s.seller_zip_code_prefix = g.geolocation_zip_code_prefix;
 
@@ -165,7 +190,7 @@ Logic:
 */
 
 CREATE OR REPLACE TABLE
-`my-project-17182-514115.gold_dataset_Brazilian_ecommerce.revenue_by_seller_state` AS
+`gold_dataset_Brazilian_ecommerce.revenue_by_seller_state` AS
 
 SELECT
     COALESCE(NULLIF(TRIM(s.seller_state), ''), 'Unknown') AS seller_state,
@@ -177,10 +202,10 @@ SELECT
     ROUND(SUM(i.price + i.freight_value), 2) AS total_revenue
 
 FROM
-`my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_order_items_dataset` AS i
+`silver_dataset_Brazilian_ecommerce.clean_order_items_dataset` AS i
 
 LEFT JOIN
-`my-project-17182-514115.silver_dataset_Brazilian_ecommerce.clean_sellers_dataset` AS s
+`silver_dataset_Brazilian_ecommerce.clean_sellers_dataset` AS s
 
 ON i.seller_id = s.seller_id
 
